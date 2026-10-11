@@ -66,6 +66,7 @@ html{box-sizing:border-box;background:var(--bg);overscroll-behavior:none;
   --accent:#e5a24c; --accent-ink:#1e1507;
   --nav:#3a6f84; --nav-ink:#eef6f9;
   --inv:#5f97aa; --inv-ink:#0a222a;
+  --io:#1d3a46; --io-2:#2b5465; --io-line:#336275; --io-dim:#9fc6d4;   /* Convert From/To cards: deep teal surface, lighter teal controls */
   --err:#f09a8a;
   --page:#14161a;
   --font-ui:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
@@ -81,6 +82,7 @@ html{box-sizing:border-box;background:var(--bg);overscroll-behavior:none;
     --accent:#b3640a; --accent-ink:#ffffff;
     --nav:#2b6279; --nav-ink:#ffffff;
     --inv:#8dbacb; --inv-ink:#0b2b36;
+    --io:#cfe4ec; --io-2:#e9f3f7; --io-line:#9cc1cf; --io-dim:#3b6577;
     --err:#a12a1a;
     color-scheme:light;
   }
@@ -93,6 +95,7 @@ html{box-sizing:border-box;background:var(--bg);overscroll-behavior:none;
   --accent:#b3640a; --accent-ink:#ffffff;
   --nav:#2b6279; --nav-ink:#ffffff;
   --inv:#8dbacb; --inv-ink:#0b2b36;
+  --io:#cfe4ec; --io-2:#e9f3f7; --io-line:#9cc1cf; --io-dim:#3b6577;
   --err:#a12a1a;
   color-scheme:light;
 }
@@ -247,7 +250,7 @@ html[data-form="tablet"] .tabpad{display:flex}
 .key.sci.alt-on{font-weight:600;box-shadow:0 2px 0 var(--key-edge),inset 0 -3px 0 var(--accent)}
 .key.sci.tog{background:var(--inv);color:var(--inv-ink);font-weight:600}
 .key.sci.tog.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
-.key .alt{position:absolute;top:4px;right:7px;font:500 .62rem var(--font-mono);color:var(--ink-dim)}
+.key .alt{position:absolute;top:3px;right:6px;font:500 .54rem var(--font-mono);color:var(--ink-dim);opacity:.55}
 
 /* Field keypad (#kb): the on-screen pad for the graph, solver, converter and matrix text fields. It reuses the key styles above. */
 .kb{flex:none;display:flex;gap:10px;padding:8px 0 6px;border-top:1px solid var(--line);--kh:46px}
@@ -307,14 +310,19 @@ html[data-form="tablet"] .kb{--kh:54px;gap:16px}
 .selbar .sums{display:flex;gap:14px;flex-wrap:wrap}
 
 /* ----- number-functions menu (the Num key) ----- */
-#numBody{display:flex;flex-direction:column;gap:16px}
-.numgrid .nbtn:last-child:nth-child(odd){grid-column:1/-1}
-.numhint{margin:0;color:var(--ink-dim);font-size:.82rem;line-height:1.4}
-.numsec{display:flex;flex-direction:column;gap:8px}
-.numgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.nbtn{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:10px 12px;min-height:60px;background:var(--key-fn);border:1px solid var(--line);border-radius:10px;color:var(--ink)}
-.nbtn .nt{font:600 1rem var(--font-mono);white-space:nowrap}
-.nbtn .nd{font:400 .74rem/1.3 var(--font-ui);color:var(--ink-dim)}
+#numBody{display:flex;flex-direction:column;gap:12px}
+.numgrid .nitem:last-child:nth-child(odd){grid-column:1/-1}
+.numsec{display:flex;flex-direction:column;gap:6px}
+.numgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+/* Each item is the function button plus a small (i) button; tapping (i) shows the description in a bubble (.ntip). */
+.nitem{position:relative;min-width:0}
+.nbtn{display:flex;align-items:center;width:100%;text-align:left;padding:6px 28px 6px 11px;min-height:42px;background:var(--key-fn);border:1px solid var(--line);border-radius:10px;color:var(--ink)}
+.nbtn .nt{font:600 .95rem var(--font-mono);white-space:nowrap}
+.ninfo{position:absolute;top:0;right:0;bottom:0;width:28px;display:grid;place-items:center;background:transparent;border:0;border-radius:0 10px 10px 0;color:var(--ink-dim);opacity:.5}   /* a thin strip down the right edge: small icon, generous tap area */
+.ninfo .ic{width:12px;height:12px;border:1px solid currentColor;border-radius:50%;display:grid;place-items:center;font:600 .5rem/1 var(--font-mono)}
+.ninfo[aria-expanded="true"]{color:var(--accent);opacity:1}
+.ntip{position:absolute;left:0;top:calc(100% + 4px);z-index:3;width:max(100%,13.5rem);max-width:calc(100vw - 56px);background:var(--key);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:400 .8rem/1.35 var(--font-ui);color:var(--ink);box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.nitem:nth-child(even) .ntip{left:auto;right:0}
 .nbtn:active{background:var(--key)}
 .key .dd{font-size:.6em;margin-left:3px;opacity:.75}
 /* ----- bottom sheets: the Num menu and Settings share .backdrop and .sheet; the form controls (.seg segmented buttons, .switch, .stepper) are used by Settings ----- */
@@ -349,23 +357,35 @@ html[data-form="tablet"] .kb{--kh:54px;gap:16px}
 .tab[aria-selected="true"]::before{content:'';position:absolute;top:-3px;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
 
 /* ----- converter: category buttons, From/To cards, optional gas conditions, unit list ----- */
-.cats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;flex:none}
-.cat{border:1px solid var(--line);background:var(--key-fn);border-radius:8px;padding:0 1px;font:500 .7rem var(--font-ui);min-height:38px;white-space:nowrap;overflow:hidden}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:none}   /* phone: 4 across with full names; tablet: 7 across */
+.cat{border:1px solid var(--line);background:var(--key-fn);border-radius:10px;padding:0;font:500 .78rem var(--font-ui);min-height:46px;white-space:nowrap;overflow:hidden}
 .cat[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:600}
-@media (max-width:380px){.cat{font-size:.64rem}}
-.cat .cf{display:none}
-html[data-form="tablet"] .cat .cs{display:none}
-html[data-form="tablet"] .cat .cf{display:inline}
+@media (max-width:374px){.cat{font-size:.74rem}}   /* "Temperature" is the longest label; these sizes keep it inside a 4-across button */
 html[data-form="tablet"] .cat{font-size:.82rem}
-.conv{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
+html[data-form="tablet"] .cats{grid-template-columns:repeat(7,minmax(0,1fr))}   /* tablet: full names, 7 across, 2 rows */
+.conv{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:10px;scrollbar-width:none}   /* scrollbar hidden so the content never changes width when the list opens */
+.conv::-webkit-scrollbar{display:none}
 .conv>*{flex:none}
 .ccard{background:var(--key-fn);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
-.clabel{font:500 .68rem var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
+.clabel{font:500 .74rem var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
 .crow{display:flex;gap:8px;align-items:center}
-.cinput{flex:1;min-width:0;background:transparent;border:0;border-bottom:2px solid var(--line);color:var(--ink);font:500 1.6rem var(--font-mono);padding:4px 0;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cinput{flex:1;min-width:0;background:transparent;border:0;border-bottom:2px solid var(--line);color:var(--ink);font:500 1.9rem var(--font-mono);padding:4px 0;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 input.cinput:focus{border-bottom-color:var(--accent);outline:none}
-.csel{flex:none;width:38%;max-width:11rem;min-width:6rem;background:var(--key);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 6px;font:500 .9rem var(--font-ui);min-height:40px}
-.cactions{display:flex;gap:8px;flex-wrap:wrap}
+/* The From and To unit buttons show only the abbreviation; the full names are in the picker sheet (#unitSheet). */
+.csel{flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:6rem;max-width:10rem;background:var(--key);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:600 1.05rem var(--font-mono);min-height:48px;text-align:left;white-space:nowrap}
+.csel .cur{overflow:hidden;text-overflow:ellipsis}
+.csel .car,.utoggle .car{flex:none;font-size:.7em;opacity:.7}
+.ccard.io{background:var(--io);border-color:var(--io-line)}
+.ccard.io .clabel{color:var(--io-dim)}
+.ccard.io .cinput{border-bottom-color:var(--io-line)}
+.ccard.io input.cinput:focus{border-bottom-color:var(--accent)}
+.ccard.io .btn,.ccard.io .csel{background:var(--io-2);border-color:var(--io-line)}
+.ccard.io .chip.cchip{border-color:var(--io-dim)}
+.ccard.io .chip.cchip:hover,.ccard.io .chip.cchip[aria-expanded="true"]{background:var(--io-2)}
+.cactions{display:grid;grid-template-columns:1fr 1fr;gap:8px}   /* Swap and Use last answer share a row; Send to calculator gets its own */
+.cactions .btn{font-size:.95rem;min-height:46px;padding:6px 14px}
+.cactions .primary{grid-column:1/-1}
+.chip.cchip{font-size:.78rem;min-height:32px;padding:5px 9px}
 .cond{border:1px solid var(--line);border-radius:12px;background:var(--key-fn)}
 .cond summary{list-style:none;cursor:pointer;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:46px}
 .cond summary::-webkit-details-marker{display:none}
@@ -378,15 +398,30 @@ input.cinput:focus{border-bottom-color:var(--accent);outline:none}
 .cond-row select{background:var(--key);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 6px;font:500 .9rem var(--font-ui);min-height:40px}
 .cond-row .seg{grid-column:2 / span 2}
 .ulist{border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.ugroup{font:500 .68rem var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);padding:8px 12px 4px;background:var(--key-fn)}
-.urow{width:100%;display:grid;grid-template-columns:5rem minmax(0,1fr) auto;gap:8px;align-items:baseline;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);padding:9px 12px;min-height:40px}
+/* the list of every unit sits behind a toggle, with extra space above it */
+.ulist-wrap{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.utoggle{width:100%;display:flex;align-items:center;gap:8px;background:var(--key-fn);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;color:var(--ink);text-align:left}
+.utoggle .ct{margin-left:auto;color:var(--ink-dim);font:500 .95rem var(--font-mono)}
+.utoggle .car{transition:transform .12s}
+.utoggle[aria-expanded="true"] .car{transform:rotate(180deg)}
+/* unit picker sheet: one row per unit, abbreviation then full name, tick on the current one */
+#pickBody{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.prow{width:100%;display:grid;grid-template-columns:5.5rem minmax(0,1fr) 1.2rem;gap:8px;align-items:center;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);padding:10px 12px;min-height:48px;color:var(--ink)}
+.prow:first-child,.ugroup+.prow{border-top:0}
+.prow .u{font:600 1.05rem var(--font-mono)}
+.prow .n{color:var(--ink-dim);font-size:.92rem}
+.prow[aria-selected="true"]{background:var(--key-fn);box-shadow:inset 3px 0 0 var(--accent)}
+.prow[aria-selected="true"] .n{color:var(--ink)}
+.prow[aria-selected="true"] .ck::after{content:'';display:block;width:5px;height:10px;border:solid var(--accent);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 0 0 4px}
+.ugroup{font:500 .74rem var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);padding:8px 12px 4px;background:var(--key-fn)}
+.urow{width:100%;display:grid;grid-template-columns:5rem minmax(0,1fr) auto;gap:8px;align-items:baseline;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);padding:11px 14px;min-height:48px}
 .ugroup+.urow{border-top:0}
 .urow:first-child{border-top:0}
-.urow .u{font:600 .9rem var(--font-mono)}
-.urow .n{color:var(--ink-dim);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.urow .v{font:500 .95rem var(--font-mono);font-variant-numeric:tabular-nums}
+.urow .u{font:600 1rem var(--font-mono)}
+.urow .n{color:var(--ink-dim);font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.urow .v{font:500 1.05rem var(--font-mono);font-variant-numeric:tabular-nums}
 .urow[aria-current="true"]{background:var(--key-fn);box-shadow:inset 3px 0 0 var(--accent)}
-.cnote{margin:0;color:var(--ink-dim);font-size:.8rem;max-width:62ch}
+.cnote{margin:0;color:var(--ink-dim);font-size:.88rem;max-width:62ch}
 
 
 /* ----- graph: function rows, canvas, read-out, toolbars, Analyze/Window sheet ----- */
@@ -669,22 +704,22 @@ html[data-form="tablet"] .eqstrip{gap:14px;padding:12px 16px;margin-top:auto;pos
   <section class="view" id="view-convert" hidden aria-label="Unit converter">
     <div class="cats" id="cats" role="group" aria-label="Category"></div>
     <div class="conv">
-      <div class="ccard">
+      <div class="ccard io">
         <label class="clabel" for="convVal">From</label>
         <div class="crow">
           <input id="convVal" class="cinput" type="text" inputmode="none" autocomplete="off" spellcheck="false">
           <button class="btn" id="btnSign" aria-label="Change sign">±</button>
-          <select id="selFrom" class="csel" aria-label="From unit"></select>
+          <button id="selFrom" class="csel" aria-haspopup="dialog" aria-label="From unit"><span class="cur"></span><span class="car" aria-hidden="true">▾</span></button>
         </div>
       </div>
-      <div class="ccard" id="toCard">
+      <div class="ccard io" id="toCard">
         <div class="crow spread">
           <div class="clabel" id="toLabel">To</div>
           <button class="chip cchip" id="chipCFmt" aria-haspopup="menu" aria-expanded="false" aria-label="Converter number format. Opens a menu">FLOAT</button>
         </div>
         <div class="crow">
           <output id="convOut" class="cinput" aria-labelledby="toLabel"></output>
-          <select id="selTo" class="csel" aria-label="To unit"></select>
+          <button id="selTo" class="csel" aria-haspopup="dialog" aria-label="To unit"><span class="cur"></span><span class="car" aria-hidden="true">▾</span></button>
         </div>
         <div class="menu" id="cmenu" role="menu" hidden></div>
       </div>
@@ -718,7 +753,10 @@ html[data-form="tablet"] .eqstrip{gap:14px;padding:12px 16px;margin-top:auto;pos
         <button class="btn" id="btnUseAns">Use last answer</button>
         <button class="btn primary" id="btnToCalc">Send to calculator</button>
       </div>
-      <div class="ulist" id="ulist"></div>
+      <div class="ulist-wrap">
+        <button class="utoggle" id="uToggle" aria-expanded="false" aria-controls="ulist"><span class="clabel">All units</span><span class="ct" id="uCount"></span><span class="car" aria-hidden="true">▾</span></button>
+        <div class="ulist" id="ulist" hidden></div>
+      </div>
       <p class="cnote" id="cnote"></p>
     </div>
   </section>
@@ -755,6 +793,17 @@ html[data-form="tablet"] .eqstrip{gap:14px;padding:12px 16px;margin-top:auto;pos
       <button class="btn primary" id="numClose">Close</button>
     </div>
     <div id="numBody"></div>
+  </div>
+</div>
+
+<!-- Unit picker sheet: opened by the From and To buttons on the Convert tab; lists every unit with its full name (filled by renderPick) -->
+<div class="backdrop" id="unitSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+    <div class="sheet-head">
+      <h2 id="pickTitle">From unit</h2>
+      <button class="btn primary" id="pickClose">Close</button>
+    </div>
+    <div id="pickBody" role="listbox" aria-labelledby="pickTitle"></div>
   </div>
 </div>
 
@@ -1250,32 +1299,32 @@ const P0=101325, TORR=P0/760;                 // Pa
 const SCCM_PER_PAM3S=60/(P0*1e-6);            // 1 Pa·m³/s in sccm when the gas is at the reference temperature
 // Flow units come in three groups that convert differently; see flowConvert().
 const G_STD='Standard flow', G_VOL='Volumetric flow', G_THR='Gas throughput';
-/* The converter's categories, listed alphabetically (that is also the order of the buttons). Each: id, name, short (a label for narrow screens), def = [from unit, to unit, starting value], units, and an optional note.
+/* The converter's categories, listed alphabetically (that is also the order of the buttons). Each: id, name, def = [from unit, to unit, starting value], units, and an optional note.
    Every unit's factor is relative to the category's base unit (m, m², L, kg, m/s, K, s, Pa, mL/min, J, W, N, N·m, rad). */
 const CATS=[
-  {id:'angle',name:'Angle',short:'Angle',def:['deg','rad','90'],units:[lin('mrad','milliradian',1e-3),lin('rad','radian',1),lin('deg','degree',Math.PI/180),lin('grad','gradian',Math.PI/200),lin('rev','revolution',2*Math.PI),lin('arcmin','arcminute',Math.PI/10800),lin('arcsec','arcsecond',Math.PI/648000)]},
-  {id:'area',name:'Area',short:'Area',def:['mm²','in²','100'],units:[lin('µm²','square micrometer',1e-12),lin('mm²','square millimeter',1e-6),lin('cm²','square centimeter',1e-4),lin('m²','square meter',1),lin('ha','hectare',1e4),lin('km²','square kilometer',1e6),lin('in²','square inch',0.00064516),lin('ft²','square foot',0.09290304),lin('yd²','square yard',0.83612736),lin('acre','acre',4046.8564224),lin('mi²','square mile',2589988.110336)]},
-  {id:'energy',name:'Energy',short:'Energy',def:['kWh','MJ','75'],units:[lin('eV','electronvolt',1.602176634e-19),lin('mJ','millijoule',1e-3),lin('J','joule',1),lin('kJ','kilojoule',1e3),lin('MJ','megajoule',1e6),lin('cal','calorie',4.184),lin('kcal','kilocalorie',4184),lin('Wh','watt-hour',3600),lin('kWh','kilowatt-hour',3.6e6),lin('BTU','British thermal unit',1055.05585262),lin('ft·lbf','foot-pound',1.3558179483314)]},
-  {id:'flow',name:'Flow',short:'Flow',def:['GPM','L/min','10'],
+  {id:'angle',name:'Angle',def:['deg','rad','90'],units:[lin('mrad','milliradian',1e-3),lin('rad','radian',1),lin('deg','degree',Math.PI/180),lin('grad','gradian',Math.PI/200),lin('rev','revolution',2*Math.PI),lin('arcmin','arcminute',Math.PI/10800),lin('arcsec','arcsecond',Math.PI/648000)]},
+  {id:'area',name:'Area',def:['mm²','in²','100'],units:[lin('µm²','square micrometer',1e-12),lin('mm²','square millimeter',1e-6),lin('cm²','square centimeter',1e-4),lin('m²','square meter',1),lin('ha','hectare',1e4),lin('km²','square kilometer',1e6),lin('in²','square inch',0.00064516),lin('ft²','square foot',0.09290304),lin('yd²','square yard',0.83612736),lin('acre','acre',4046.8564224),lin('mi²','square mile',2589988.110336)]},
+  {id:'energy',name:'Energy',def:['kWh','MJ','75'],units:[lin('eV','electronvolt',1.602176634e-19),lin('mJ','millijoule',1e-3),lin('J','joule',1),lin('kJ','kilojoule',1e3),lin('MJ','megajoule',1e6),lin('cal','calorie',4.184),lin('kcal','kilocalorie',4184),lin('Wh','watt-hour',3600),lin('kWh','kilowatt-hour',3.6e6),lin('BTU','British thermal unit',1055.05585262),lin('ft·lbf','foot-pound',1.3558179483314)]},
+  {id:'flow',name:'Flow',def:['GPM','L/min','10'],
    note:'Standard flow (sccm, slm) counts gas molecules as the volume they would fill at a reference temperature and 1 atm. Volumetric flow is the real volume at the gas’s actual pressure and temperature, so the two only match at standard conditions.',
    units:[
     lin('mL/min','milliliter per minute',1,G_VOL),lin('L/min','liter per minute',1000,G_VOL),lin('L/s','liter per second',60000,G_VOL),lin('m³/h','cubic meter per hour',1e6/60,G_VOL),lin('CFM','cubic foot per minute',28316.846592,G_VOL),lin('GPM','gallon per minute (US)',3785.411784,G_VOL),
     lin('sccm','standard cm³ per minute',1,G_STD),lin('slm','standard liter per minute',1000,G_STD),lin('sccs','standard cm³ per second',60,G_STD),lin('scfm','standard ft³ per minute',28316.846592,G_STD),lin('scfh','standard ft³ per hour',28316.846592/60,G_STD),
     lin('atm·cc/s','atm cm³ per second',60,G_THR),lin('Pa·m³/s','pascal cubic meter per second',SCCM_PER_PAM3S,G_THR),lin('mbar·L/s','millibar liter per second',SCCM_PER_PAM3S*0.1,G_THR),lin('Torr·L/s','torr liter per second',SCCM_PER_PAM3S*TORR*1e-3,G_THR)]},
-  {id:'force',name:'Force',short:'Force',def:['lbf','N','100'],units:[lin('mN','millinewton',1e-3),lin('N','newton',1),lin('kN','kilonewton',1e3),lin('ozf','ounce-force',0.278013850953),lin('lbf','pound-force',4.4482216152605),lin('kgf','kilogram-force',9.80665),lin('dyn','dyne',1e-5)]},
-  {id:'length',name:'Length',short:'Length',def:['mm','in','300'],units:[lin('Å','angstrom',1e-10),lin('nm','nanometer',1e-9),lin('µm','micrometer',1e-6),lin('mm','millimeter',1e-3),lin('cm','centimeter',1e-2),lin('m','meter',1),lin('km','kilometer',1e3),lin('mil','thou (1/1000 in)',2.54e-5),lin('in','inch',0.0254),lin('ft','foot',0.3048),lin('yd','yard',0.9144),lin('mi','mile',1609.344),lin('nmi','nautical mile',1852)]},
-  {id:'mass',name:'Mass',short:'Mass',def:['lb','kg','180'],units:[lin('µg','microgram',1e-9),lin('mg','milligram',1e-6),lin('g','gram',1e-3),lin('kg','kilogram',1),lin('t','metric ton',1e3),lin('oz','ounce',0.028349523125),lin('lb','pound',0.45359237),lin('st','stone',6.35029318),lin('US ton','short ton',907.18474)]},
-  {id:'power',name:'Power',short:'Power',def:['hp','kW','300'],units:[lin('mW','milliwatt',1e-3),lin('W','watt',1),lin('kW','kilowatt',1e3),lin('MW','megawatt',1e6),lin('hp','horsepower (mechanical)',745.69987158227),lin('PS','horsepower (metric)',735.49875),lin('BTU/h','BTU per hour',0.29307107),lin('ft·lbf/s','foot-pound per second',1.3558179483314)]},
-  {id:'pressure',name:'Pressure',short:'Press.',def:['Torr','Pa','760'],units:[lin('mTorr','millitorr',TORR*1e-3),lin('Torr','torr',TORR),lin('Pa','pascal',1),lin('kPa','kilopascal',1e3),lin('MPa','megapascal',1e6),lin('mbar','millibar',100),lin('bar','bar',1e5),lin('atm','atmosphere',P0),lin('psi','pound per sq inch',6894.757293168),lin('mmHg','mm of mercury',133.322387415),lin('inHg','inch of mercury',3386.389),lin('inH₂O','inch of water',249.08891),lin('kgf/cm²','kilogram-force per cm²',98066.5)]},
-  {id:'speed',name:'Speed',short:'Speed',def:['mph','km/h','65'],units:[lin('mm/s','millimeter per second',1e-3),lin('mm/min','millimeter per minute',1/60000),lin('cm/s','centimeter per second',1e-2),lin('m/s','meter per second',1),lin('km/h','kilometer per hour',1/3.6),lin('in/s','inch per second',0.0254),lin('ft/min','foot per minute',0.00508),lin('ft/s','foot per second',0.3048),lin('mph','mile per hour',0.44704),lin('kn','knot',1852/3600),lin('Mach','Mach (sea level)',340.29)]},
-  {id:'temp',name:'Temperature',short:'Temp',def:['°F','°C','72'],units:[
+  {id:'force',name:'Force',def:['lbf','N','100'],units:[lin('mN','millinewton',1e-3),lin('N','newton',1),lin('kN','kilonewton',1e3),lin('ozf','ounce-force',0.278013850953),lin('lbf','pound-force',4.4482216152605),lin('kgf','kilogram-force',9.80665),lin('dyn','dyne',1e-5)]},
+  {id:'length',name:'Length',def:['mm','in','300'],units:[lin('Å','angstrom',1e-10),lin('nm','nanometer',1e-9),lin('µm','micrometer',1e-6),lin('mm','millimeter',1e-3),lin('cm','centimeter',1e-2),lin('m','meter',1),lin('km','kilometer',1e3),lin('mil','thou (1/1000 in)',2.54e-5),lin('in','inch',0.0254),lin('ft','foot',0.3048),lin('yd','yard',0.9144),lin('mi','mile',1609.344),lin('nmi','nautical mile',1852)]},
+  {id:'mass',name:'Mass',def:['lb','kg','180'],units:[lin('µg','microgram',1e-9),lin('mg','milligram',1e-6),lin('g','gram',1e-3),lin('kg','kilogram',1),lin('t','metric ton',1e3),lin('oz','ounce',0.028349523125),lin('lb','pound',0.45359237),lin('st','stone',6.35029318),lin('US ton','short ton',907.18474)]},
+  {id:'power',name:'Power',def:['hp','kW','300'],units:[lin('mW','milliwatt',1e-3),lin('W','watt',1),lin('kW','kilowatt',1e3),lin('MW','megawatt',1e6),lin('hp','horsepower (mechanical)',745.69987158227),lin('PS','horsepower (metric)',735.49875),lin('BTU/h','BTU per hour',0.29307107),lin('ft·lbf/s','foot-pound per second',1.3558179483314)]},
+  {id:'pressure',name:'Pressure',def:['Torr','Pa','760'],units:[lin('mTorr','millitorr',TORR*1e-3),lin('Torr','torr',TORR),lin('Pa','pascal',1),lin('kPa','kilopascal',1e3),lin('MPa','megapascal',1e6),lin('mbar','millibar',100),lin('bar','bar',1e5),lin('atm','atmosphere',P0),lin('psi','pound per sq inch',6894.757293168),lin('mmHg','mm of mercury',133.322387415),lin('inHg','inch of mercury',3386.389),lin('inH₂O','inch of water',249.08891),lin('kgf/cm²','kilogram-force per cm²',98066.5)]},
+  {id:'speed',name:'Speed',def:['mph','km/h','65'],units:[lin('mm/s','millimeter per second',1e-3),lin('mm/min','millimeter per minute',1/60000),lin('cm/s','centimeter per second',1e-2),lin('m/s','meter per second',1),lin('km/h','kilometer per hour',1/3.6),lin('in/s','inch per second',0.0254),lin('ft/min','foot per minute',0.00508),lin('ft/s','foot per second',0.3048),lin('mph','mile per hour',0.44704),lin('kn','knot',1852/3600),lin('Mach','Mach (sea level)',340.29)]},
+  {id:'temp',name:'Temperature',def:['°F','°C','72'],units:[
     {id:'°C',label:'°C',name:'Celsius',to:v=>v+273.15,from:b=>b-273.15},
     {id:'°F',label:'°F',name:'Fahrenheit',to:v=>(v-32)*5/9+273.15,from:b=>(b-273.15)*9/5+32},
     {id:'K',label:'K',name:'Kelvin',to:v=>v,from:b=>b},
     {id:'°R',label:'°R',name:'Rankine',to:v=>v*5/9,from:b=>b*9/5}]},
-  {id:'time',name:'Time',short:'Time',def:['h','min','1.5'],units:[lin('ns','nanosecond',1e-9),lin('µs','microsecond',1e-6),lin('ms','millisecond',1e-3),lin('s','second',1),lin('min','minute',60),lin('h','hour',3600),lin('day','day',86400),lin('wk','week',604800),lin('yr','year (365.25 days)',31557600)]},
-  {id:'torque',name:'Torque',short:'Torque',def:['lbf·ft','N·m','250'],units:[lin('N·mm','newton-millimeter',1e-3),lin('N·cm','newton-centimeter',0.01),lin('N·m','newton-meter',1),lin('ozf·in','ounce-force inch',0.00706155181),lin('lbf·in','pound-force inch',0.1129848290276),lin('lbf·ft','pound-force foot',1.3558179483314),lin('kgf·m','kilogram-force meter',9.80665)]},
-  {id:'volume',name:'Volume',short:'Volume',def:['gal','L','12'],units:[lin('µL','microliter',1e-6),lin('mm³','cubic millimeter',1e-6),lin('mL','milliliter',1e-3),lin('cm³','cubic centimeter',1e-3),lin('L','liter',1),lin('m³','cubic meter',1e3),lin('tsp','teaspoon (US)',0.00492892159375),lin('tbsp','tablespoon (US)',0.01478676478125),lin('fl oz','fluid ounce (US)',0.0295735295625),lin('cup','cup (US)',0.2365882365),lin('pt','pint (US)',0.473176473),lin('qt','quart (US)',0.946352946),lin('gal','gallon (US)',3.785411784),lin('in³','cubic inch',0.016387064),lin('ft³','cubic foot',28.316846592)]}
+  {id:'time',name:'Time',def:['h','min','1.5'],units:[lin('ns','nanosecond',1e-9),lin('µs','microsecond',1e-6),lin('ms','millisecond',1e-3),lin('s','second',1),lin('min','minute',60),lin('h','hour',3600),lin('day','day',86400),lin('wk','week',604800),lin('yr','year (365.25 days)',31557600)]},
+  {id:'torque',name:'Torque',def:['lbf·ft','N·m','250'],units:[lin('N·mm','newton-millimeter',1e-3),lin('N·cm','newton-centimeter',0.01),lin('N·m','newton-meter',1),lin('ozf·in','ounce-force inch',0.00706155181),lin('lbf·in','pound-force inch',0.1129848290276),lin('lbf·ft','pound-force foot',1.3558179483314),lin('kgf·m','kilogram-force meter',9.80665)]},
+  {id:'volume',name:'Volume',def:['gal','L','12'],units:[lin('µL','microliter',1e-6),lin('mm³','cubic millimeter',1e-6),lin('mL','milliliter',1e-3),lin('cm³','cubic centimeter',1e-3),lin('L','liter',1),lin('m³','cubic meter',1e3),lin('tsp','teaspoon (US)',0.00492892159375),lin('tbsp','tablespoon (US)',0.01478676478125),lin('fl oz','fluid ounce (US)',0.0295735295625),lin('cup','cup (US)',0.2365882365),lin('pt','pint (US)',0.473176473),lin('qt','quart (US)',0.946352946),lin('gal','gallon (US)',3.785411784),lin('in³','cubic inch',0.016387064),lin('ft³','cubic foot',28.316846592)]}
 ];
 // Plain conversion for every category except flow.
 function convert(cat,fromId,toId,v){
@@ -1749,14 +1798,14 @@ const LSK='slatecalc.v5';
 const wideMQ=window.matchMedia('(min-width:720px) and (pointer:coarse)');
 
 /* S: settings (all saved).  hist: [{id, tokens, val, pinned, ex?}] in order, oldest first; ex marks the first-run examples.
-   vars: stored values A–Z.  conv: converter state (category, from/to pair per category, entered value per category, gas conditions, its own number format).
+   vars: stored values A–Z.  conv: converter state (category, from/to pair per category, entered value per category, gas conditions, its own number format, whether the all-units list is open).
    st: the calculator editor. tokens = the expression, cur = cursor index, done = a result is showing, err = error text, inv = function-page inv toggle,
    ans = last answer, anchor = selection start (null when nothing is selected). */
 let S={theme:'auto',angle:'DEG',format:'float',decimals:4,preview:true,keep:10,clearOnClose:false,autoReturn:true};
 let hist=[], vars={};
 const COND0={p:'760',pu:'Torr',t:'0',tu:'°C',ref:'0'};
 const CFMT0={format:'float',decimals:4};   // the Convert tab's own number format (Float, Sci, Eng or Fixed + decimals)
-let conv={cat:'length',pairs:{},vals:{},cond:{...COND0},fmt:{...CFMT0}};
+let conv={cat:'length',pairs:{},vals:{},cond:{...COND0},fmt:{...CFMT0},list:false};   // list: is the all-units list expanded
 const st={tokens:[],cur:0,done:false,err:null,inv:false,ans:0,anchor:null};
 // UI flags: history drawer open / selecting rows / which row is expanded / which row is choosing a variable / function page showing.
 let drawerOpen=false, selecting=false, openId=null, storingId=null, sciOn=false;
@@ -1802,7 +1851,8 @@ if(saved){
   if(saved.conv){ conv.cat=saved.conv.cat||conv.cat; conv.pairs=saved.conv.pairs||{}; conv.vals=saved.conv.vals||{}; conv.cond=Object.assign({},COND0,saved.conv.cond||{});
     const cf=saved.conv.fmt;   // own number format; ignore anything malformed
     if(cf&&['float','fixed','sci','eng'].includes(cf.format)) conv.fmt.format=cf.format;
-    if(cf&&Number.isInteger(cf.decimals)&&cf.decimals>=0&&cf.decimals<=9) conv.fmt.decimals=cf.decimals; }
+    if(cf&&Number.isInteger(cf.decimals)&&cf.decimals>=0&&cf.decimals<=9) conv.fmt.decimals=cf.decimals;
+    conv.list=saved.conv.list===true; }
   if(S.clearOnClose) hist=hist.filter(h=>h.pinned);
 }else{
   hist=seedHist();
@@ -2529,17 +2579,18 @@ $('histEl').addEventListener('click',e=>{
 });
 
 /* ----- Num menu: number functions that don't have a key of their own -----
-   NUM_MENU is [section name, [items]]; an item is {t: text label or h: HTML label, d: description, a: action for runAction()}. */
+   NUM_MENU is [section name, [items]]; an item is {t: text label or h: HTML label, d: description, a: action for runAction()}.
+   The description is hidden until the item's (i) button is tapped; it is also the button's accessible description. */
 const NCR=FN_BY_ID.ncr;
 const NUM_MENU=[
   ['Remainder and divisors',[
-    {t:'mod(a, b)',d:'remainder · 17 mod 5 = 2',a:{tpl:'f2:mod'}},
-    {t:'gcd(a, b)',d:'greatest common divisor · gcd(12, 18) = 6',a:{tpl:'f2:gcd'}},
-    {t:'lcm(a, b)',d:'least common multiple · lcm(4, 6) = 12',a:{tpl:'f2:lcm'}}]],
+    {t:'mod(a,b)',d:'remainder · 17 mod 5 = 2',a:{tpl:'f2:mod'}},
+    {t:'gcd(a,b)',d:'greatest common divisor · gcd(12, 18) = 6',a:{tpl:'f2:gcd'}},
+    {t:'lcm(a,b)',d:'least common multiple · lcm(4, 6) = 12',a:{tpl:'f2:lcm'}}]],
   ['Rounding',[
     {t:'floor(x)',d:'round down · −2.5 → −3',a:{fn:'floor('}},
     {t:'ceil(x)',d:'round up · 2.1 → 3',a:{fn:'ceil('}},
-    {t:'round(x, n)',d:'to n decimals · round(2.345, 2) = 2.35',a:{tpl:'f2:round'}},
+    {t:'round(x,n)',d:'to n decimals · round(2.345, 2) = 2.35',a:{tpl:'f2:round'}},
     {t:'int(x)',d:'drop the decimals · −2.7 → −2',a:{fn:'int('}},
     {t:'fpart(x)',d:'decimals only · 2.75 → 0.75',a:{fn:'fpart('}}]],
   ['Counting',[
@@ -2547,19 +2598,34 @@ const NUM_MENU=[
     {h:NCR.ah,d:'permutations (order counts) · 5 P 2 = 20',a:NCR.q}]],
   ['Magnitude',[
     {t:'abs(x)',d:'absolute value · |−4| = 4',a:{fn:'abs('}},
-    {t:'min(a, b)',d:'the smaller of two',a:{tpl:'f2:min'}},
-    {t:'max(a, b)',d:'the larger of two',a:{tpl:'f2:max'}}]],
+    {t:'min(a,b)',d:'the smaller of two',a:{tpl:'f2:min'}},
+    {t:'max(a,b)',d:'the larger of two',a:{tpl:'f2:max'}}]],
   ['Random',[
     {t:'rand',d:'random number from 0 to 1',a:{pl:['Rand']}},
-    {t:'randInt(a, b)',d:'random whole number from a to b',a:{tpl:'f2:randInt'}}]]
+    {t:'randInt(a,b)',d:'random whole number from a to b',a:{tpl:'f2:randInt'}}]]
 ];
 // The sheet remembers which key opened it so focus can return there when it closes.
 let numOpener=null;
-// Build the menu from NUM_MENU. Each button's data-num is its index in NUM_ITEMS.
+// Build the menu from NUM_MENU. Each function button's data-num (and its (i) button's data-info) is its index in NUM_ITEMS.
 function renderNum(){
   let i=0;
-  $('numBody').innerHTML='<p class="numhint">Type a number first and it goes into the first box.</p>'+NUM_MENU.map(([name,items])=>
-    '<div class="numsec"><div class="flabel">'+name+'</div><div class="numgrid">'+items.map(it=>'<button class="nbtn" data-num="'+(i++)+'"><span class="nt">'+(it.h||esc(it.t))+'</span><span class="nd">'+esc(it.d)+'</span></button>').join('')+'</div></div>').join('');
+  $('numBody').innerHTML=NUM_MENU.map(([name,items])=>
+    '<div class="numsec"><div class="flabel">'+name+'</div><div class="numgrid">'+items.map(it=>{
+      const k=i++;
+      return '<div class="nitem"><button class="nbtn" data-num="'+k+'" aria-describedby="nd'+k+'"><span class="nt">'+(it.h||esc(it.t))+'</span></button>'
+        +'<button class="ninfo" data-info="'+k+'" aria-expanded="false" aria-controls="nd'+k+'" aria-label="Show description" title="'+esc(it.d)+'"><span class="ic" aria-hidden="true">i</span></button>'
+        +'<div class="ntip" id="nd'+k+'" role="note" hidden>'+esc(it.d)+'</div></div>';
+    }).join('')+'</div></div>').join('');
+}
+// Hide any open description bubble, or toggle the one for item k.
+function closeNumTips(){
+  document.querySelectorAll('#numBody .ntip:not([hidden])').forEach(t=>{ t.hidden=true; });
+  document.querySelectorAll('#numBody .ninfo[aria-expanded="true"]').forEach(b=>b.setAttribute('aria-expanded','false'));
+}
+function toggleNumTip(k){
+  const t=$('nd'+k), was=!t.hidden;
+  closeNumTips();
+  if(!was){ t.hidden=false; document.querySelector('#numBody [data-info="'+k+'"]').setAttribute('aria-expanded','true'); }
 }
 const NUM_ITEMS=NUM_MENU.flatMap(g=>g[1]);
 function openNum(opener){ numOpener=opener||null; renderNum(); $('numSheet').hidden=false; $('numClose').focus(); }
@@ -2567,13 +2633,20 @@ function closeNum(refocus){ $('numSheet').hidden=true; if(refocus&&numOpener&&nu
 $('numClose').addEventListener('click',()=>closeNum(true));
 $('numSheet').addEventListener('click',e=>{
   if(e.target===$('numSheet')){ closeNum(true); return; }
+  const inf=e.target.closest('[data-info]');
+  if(inf){ toggleNumTip(inf.dataset.info); return; }
+  closeNumTips();   // any other tap hides an open description
   const b=e.target.closest('[data-num]'); if(!b) return;
   const it=NUM_ITEMS[+b.dataset.num]; if(!it) return;
   closeNum(false);
   runAction(it.a);
   if(S.autoReturn&&!isTablet()) setSci(false);
 });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('numSheet').hidden){ e.stopImmediatePropagation(); closeNum(true); } },true);
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||$('numSheet').hidden) return;
+  e.stopImmediatePropagation();
+  if($('numBody').querySelector('.ntip:not([hidden])')) closeNumTips(); else closeNum(true);   // Escape closes a description first, then the sheet
+},true);
 
 /* ----- settings sheet -----
    Controls are bound by attribute: .seg[data-setting="key"] buttons set S[key] to the button's data-v, and .switch[data-switch="key"] toggles S[key]. */
@@ -2655,7 +2728,7 @@ function doConvert(c,fromId,toId,v){
 // The flow group a unit belongs to ('' for categories without groups).
 const unitGroup=(c,id)=>{ const u=c.units.find(x=>x.id===id); return (u&&u.group)||''; };
 /* Flow: volumetric units are the everyday ones and always listed. Standard-flow and throughput groups appear only
-   while the From or To unit belongs to them. Every unit stays reachable from the From and To menus. */
+   while the From or To unit belongs to them. Every unit stays reachable from the From and To pickers. */
 function visibleGroups(c,p){
   const all=[...new Set(c.units.map(u=>u.group||''))];
   if(c.id!=='flow') return all;
@@ -2679,16 +2752,9 @@ function renderCond(show){
 }
 // Rebuild the parts that change only when the category or units change: category buttons and the From / To menus. Then the live parts.
 function renderConvStatic(){
-  const c=curCat(), p=curPair();
-  $('cats').innerHTML=CATS.map(x=>'<button class="cat" data-cat="'+x.id+'" aria-pressed="'+(x.id===c.id)+'" aria-label="'+esc(x.name)+'"><span class="cs">'+esc(x.short)+'</span><span class="cf">'+esc(x.name)+'</span></button>').join('');
-  const opts=sel0=>{
-    const groups=[...new Set(c.units.map(u=>u.group||''))];
-    return groups.map(g=>{
-      const o=c.units.filter(u=>(u.group||'')===g).map(u=>'<option value="'+esc(u.id)+'"'+(u.id===sel0?' selected':'')+'>'+esc(u.label)+' · '+esc(u.name)+'</option>').join('');
-      return g?'<optgroup label="'+esc(g)+'">'+o+'</optgroup>':o;
-    }).join('');
-  };
-  $('selFrom').innerHTML=opts(p.from); $('selTo').innerHTML=opts(p.to);
+  const c=curCat();
+  curPair();   // makes sure this category has its from/to pair and starting value before they are shown
+  $('cats').innerHTML=CATS.map(x=>'<button class="cat" data-cat="'+x.id+'" aria-pressed="'+(x.id===c.id)+'">'+esc(x.name)+'</button>').join('');
   $('convVal').value=conv.vals[c.id];
   renderConvDynamic();
 }
@@ -2700,6 +2766,22 @@ function convResult(){
 
 const CS=()=>S.format==='frac'?{...S,format:'float'}:S;   // graph and solver numbers follow the calculator's format; Frac shows as Float
 const CV=()=>conv.fmt;                                      // the Convert tab uses its own format
+// Long results get a smaller font, one step at a time, until they fit the box (never below 1.1rem), so no digits are cut off.
+function fitOut(){
+  const el=$('convOut'); el.style.fontSize='';
+  if(!el.clientWidth) return;   // tab hidden: nothing to measure yet
+  const rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
+  let px=parseFloat(getComputedStyle(el).fontSize);
+  while(el.scrollWidth>el.clientWidth+1&&px>1.1*rem){ px-=0.05*rem; el.style.fontSize=px+'px'; }
+}
+// The From and To buttons show just the abbreviation (mm); the full name is only in their accessible label and in the picker.
+function renderUnitBtns(c,p){
+  for(const [id,key,word] of [['selFrom','from','From'],['selTo','to','To']]){
+    const u=c.units.find(x=>x.id===p[key]), b=$(id);
+    b.querySelector('.cur').textContent=u?u.label:'';
+    b.setAttribute('aria-label',word+' unit: '+(u?u.name:''));
+  }
+}
 // Rebuild the parts that depend on the typed value: the output and the list of every unit in the category.
 function renderConvDynamic(){
   const c=curCat(), p=curPair(), v=parseVal($('convVal').value);
@@ -2709,8 +2791,13 @@ function renderConvDynamic(){
   const out=Number.isNaN(v)?null:doConvert(c,p.from,p.to,v);
   $('chipCFmt').textContent=fmtLabelOf(conv.fmt);
   $('convOut').innerHTML=(out===null)?'—':richNum(fmt(out,CV()));
+  fitOut();
+  renderUnitBtns(c,p);
+  // the all-units list is only built while it is expanded
   const groups=visibleGroups(c,p);
-  $('ulist').innerHTML=groups.map(g=>(g?'<div class="ugroup">'+esc(g)+'</div>':'')+c.units.filter(u=>(u.group||'')===g).map(u=>{
+  $('uCount').textContent=c.units.filter(u=>groups.includes(u.group||'')).length+' units';
+  $('uToggle').setAttribute('aria-expanded',String(conv.list)); $('ulist').hidden=!conv.list;
+  $('ulist').innerHTML=!conv.list?'':groups.map(g=>(g?'<div class="ugroup">'+esc(g)+'</div>':'')+c.units.filter(u=>(u.group||'')===g).map(u=>{
     const val=Number.isNaN(v)?'—':fmt(doConvert(c,p.from,u.id,v),CV());
     return '<button class="urow" data-unit="'+esc(u.id)+'"'+(u.id===p.to?' aria-current="true"':'')+'><span class="u">'+esc(u.label)+'</span><span class="n">'+esc(u.name)+'</span><span class="v">'+richNum(val)+'</span></button>';
   }).join('')).join('');
@@ -2718,9 +2805,34 @@ function renderConvDynamic(){
 // ---- converter controls ----
 $('cats').addEventListener('click',e=>{ const b=e.target.closest('[data-cat]'); if(!b) return; conv.cat=b.dataset.cat; save(); renderConvStatic(); });
 $('convVal').addEventListener('input',()=>{ conv.vals[conv.cat]=$('convVal').value; saveSoon(); renderConvDynamic(); });
-$('selFrom').addEventListener('change',()=>{ curPair().from=$('selFrom').value; save(); renderConvDynamic(); });
-$('selTo').addEventListener('change',()=>{ curPair().to=$('selTo').value; save(); renderConvDynamic(); });
-$('ulist').addEventListener('click',e=>{ const b=e.target.closest('[data-unit]'); if(!b) return; curPair().to=b.dataset.unit; $('selTo').value=b.dataset.unit; save(); renderConvDynamic(); });
+/* Unit picker: a bottom sheet listing every unit of the category, abbreviation first and then the full name. pickWhich is 'from' or 'to' while it is open. */
+let pickWhich=null, pickOpener=null;
+function renderPick(){
+  const c=curCat(), cur=curPair()[pickWhich];
+  const groups=[...new Set(c.units.map(u=>u.group||''))];
+  $('pickTitle').textContent=(pickWhich==='from'?'From':'To')+' unit';
+  $('pickBody').innerHTML=groups.map(g=>(g?'<div class="ugroup" role="presentation">'+esc(g)+'</div>':'')+c.units.filter(u=>(u.group||'')===g).map(u=>
+    '<button class="prow" role="option" data-unit="'+esc(u.id)+'" aria-selected="'+(u.id===cur)+'"><span class="u">'+esc(u.label)+'</span><span class="n">'+esc(u.name)+'</span><span class="ck" aria-hidden="true"></span></button>').join('')).join('');
+}
+function openPick(which,opener){
+  pickWhich=which; pickOpener=opener; renderPick(); $('unitSheet').hidden=false;
+  const sel=$('pickBody').querySelector('[aria-selected="true"]');
+  if(sel){ sel.focus(); sel.scrollIntoView({block:'center'}); } else $('pickClose').focus();
+}
+function closePick(refocus){ $('unitSheet').hidden=true; pickWhich=null; if(refocus&&pickOpener&&pickOpener.focus) pickOpener.focus(); }
+$('selFrom').addEventListener('click',()=>openPick('from',$('selFrom')));
+$('selTo').addEventListener('click',()=>openPick('to',$('selTo')));
+$('pickClose').addEventListener('click',()=>closePick(true));
+$('unitSheet').addEventListener('click',e=>{
+  if(e.target===$('unitSheet')){ closePick(true); return; }
+  const b=e.target.closest('[data-unit]'); if(!b) return;
+  curPair()[pickWhich]=b.dataset.unit;
+  const o=pickOpener; closePick(false); save(); renderConvDynamic(); if(o&&o.focus) o.focus();
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('unitSheet').hidden){ e.stopImmediatePropagation(); closePick(true); } },true);
+// The all-units list: show or hide it (the choice is saved). Tapping a row in it sets the To unit.
+$('uToggle').addEventListener('click',()=>{ conv.list=!conv.list; save(); renderConvDynamic(); });
+$('ulist').addEventListener('click',e=>{ const b=e.target.closest('[data-unit]'); if(!b) return; curPair().to=b.dataset.unit; save(); renderConvDynamic(); });
 $('condP').addEventListener('input',()=>{ conv.cond.p=$('condP').value; saveSoon(); renderConvDynamic(); });
 $('condT').addEventListener('input',()=>{ conv.cond.t=$('condT').value; saveSoon(); renderConvDynamic(); });
 $('condPU').addEventListener('change',()=>{ conv.cond.pu=$('condPU').value; save(); renderConvDynamic(); });
