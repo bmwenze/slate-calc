@@ -1,6 +1,8 @@
 # Slate Calc
 
 An ad-free scientific calculator with graphing, matrices, an equation solver and a unit converter, built as a home-screen web app.
+Decimal answers convert to a fraction in lowest terms (0.375 → 3/8): tap the answer, or choose ▸a/b in the Num menu. Tap again for the decimal.
+
 Everything runs on the device. Nothing is sent anywhere, and once it has loaded it works offline.
 
 ## Files

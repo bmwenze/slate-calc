@@ -216,6 +216,7 @@ html[data-form="tablet"] .tabpad{display:flex}
 /* the result line: shrinks (.sm, .xs) as the text gets longer; .preview is the dim live result, .err the red error text */
 .result{font:500 2.3rem/2.9rem var(--font-mono);height:2.9rem;flex:none;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
 .result.preview{color:var(--lcd-dim)}
+.result:not(.preview):not(.err):not(:empty){cursor:pointer}
 .result.sm{font-size:1.9rem}
 .result.xs{font-size:1.45rem}
 .result.err{color:var(--lcd-err);font-size:1.1rem;line-height:1.2;display:flex;align-items:center;justify-content:flex-end;white-space:normal;letter-spacing:.04em}
@@ -1243,6 +1244,34 @@ function toFrac(x,maxDen){
   return (x<0?'−':'')+t;
 }
 
+/* Decimal → the fraction in lowest terms that equals it: 0.375 → {n:3,d:8}, −2.75 → {n:−11,d:4}, 0.1+0.2 → {n:3,d:10}.
+   Walks the continued-fraction convergents (each is already in lowest terms) and stops at the first one that matches x to within
+   float rounding (5e-14 relative). Denominators go up to maxDen (default one million), so any decimal typed with up to 6 places converts.
+   Returns null when nothing that small matches, e.g. for π or √2, rather than a long approximation that only looks exact. */
+function simplestFrac(x,maxDen){
+  maxDen=maxDen||1e6;
+  const a=Math.abs(x);
+  if(!Number.isFinite(a)||a>=1e15) return null;
+  const tol=5e-14*Math.max(1,a);
+  let h0=0,h1=1,k0=1,k1=0,y=a;
+  for(let n=0;n<64;n++){
+    const ai=Math.floor(y), h2=ai*h1+h0, k2=ai*k1+k0;
+    if(k2>maxDen) break;
+    h0=h1; h1=h2; k0=k1; k1=k2;
+    if(Math.abs(a-h1/k1)<=tol) return {n:x<0?-h1:h1,d:k1};
+    const f=y-ai;
+    if(f<1e-15) break;
+    y=1/f;
+  }
+  return null;
+}
+/* simplestFrac as display text: "3⁄8", "−11⁄4", or "5" for a whole number; null when there is no exact fraction. */
+function fracText(x){
+  const f=simplestFrac(x); if(!f) return null;
+  const n=Math.abs(f.n), s=f.n<0?'−':'';
+  return s+(f.d===1?String(n):n+'⁄'+f.d);
+}
+
 /* Number → display text. s = {format:'float'|'fixed'|'sci'|'eng'|'frac', decimals}.
    Float shows up to 10 significant digits and switches to ×10ⁿ below 1e-6 or from 1e10; Fixed always shows `decimals` places; Sci and Eng show
    `decimals` places of mantissa (Eng keeps the exponent a multiple of 3); Frac shows a mixed number when one with a denominator up to 1000 fits. */
@@ -2003,7 +2032,7 @@ function renderLcd(){
 
   let txt='', cls='result';
   if(st.err){ txt='ERR: '+st.err; cls+=' err'; }
-  else if(st.done){ txt=fmt(st.ans,S); }
+  else if(st.done){ txt=(st.fracView&&fracText(st.ans))||fmt(st.ans,S); }
   else if(S.preview&&st.tokens.length&&!st.tokens.some(t=>t==='Rand'||t===TWO_OPEN.randInt)){   // a random value would change on every key press
     try{
       const L=lex(st.tokens);
@@ -2151,7 +2180,7 @@ function equals(){
   if(!st.tokens.length||st.done) return;
   try{
     const v=evaluate(st.tokens,ctx());
-    st.ans=v; st.done=true; st.err=null; st.anchor=null; st.cur=st.tokens.length;
+    st.ans=v; st.done=true; st.err=null; st.anchor=null; st.cur=st.tokens.length; st.fracView=false;
     hist.push({id:uid(),tokens:[...st.tokens],val:v,pinned:false});
     save();
   }catch(e){
@@ -2160,6 +2189,19 @@ function equals(){
   renderLcd();
   if(drawerOpen) renderDrawer();
 }
+/* ▸a/b: show the answer as a fraction in lowest terms (0.375 → 3⁄8); a second press switches back to the decimal.
+   An unfinished expression is worked out first. Only the display changes: Ans and the history keep the full value. */
+function toggleFrac(){
+  if(!st.done){ equals(); if(!st.done) return; }
+  if(st.fracView){ st.fracView=false; renderLcd(); return; }
+  const t=fracText(st.ans);
+  if(t===null){ toast('No exact fraction for this number'); return; }
+  if(/^−?\d+$/.test(t)){ toast('Already a whole number'); return; }
+  st.fracView=true; renderLcd();
+}
+
+// Tapping a finished answer flips it between decimal and fraction, like ▸a/b.
+$('result').addEventListener('click',()=>{ if(st.done&&!st.err) toggleFrac(); });
 
 /* press and drag on the expression: the cursor follows the pointer to the nearest gap between characters; a mouse drag selects */
 (function(){
@@ -2332,7 +2374,8 @@ function mainAction(id){
 }
 /* Run a key action object (see FNDEFS): shared by the function page, the tablet function block and the Num menu. */
 function runAction(a){
-  if(a.fn) fnInsert(a.fn);
+  if(a.act==='tofrac') toggleFrac();
+  else if(a.fn) fnInsert(a.fn);
   else if(a.post) postInsert(a.post);
   else if(a.tpl) template(a.tpl);
   else if(a.inf) infixInsert(a.inf);
@@ -2583,6 +2626,8 @@ $('histEl').addEventListener('click',e=>{
    The description is hidden until the item's (i) button is tapped; it is also the button's accessible description. */
 const NCR=FN_BY_ID.ncr;
 const NUM_MENU=[
+  ['Fractions',[
+    {t:'▸a/b',d:'answer as a fraction in lowest terms · 0.375 → 3/8 · press again for the decimal',a:{act:'tofrac'}}]],
   ['Remainder and divisors',[
     {t:'mod(a,b)',d:'remainder · 17 mod 5 = 2',a:{tpl:'f2:mod'}},
     {t:'gcd(a,b)',d:'greatest common divisor · gcd(12, 18) = 6',a:{tpl:'f2:gcd'}},
