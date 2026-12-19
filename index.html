@@ -19,7 +19,7 @@
 
   FILE MAP (search for the banner text to jump to a section)
     1. style block      CSS. Colour tokens first (dark by default, light overrides them), then one block per part of the screen.
-    2. HTML markup      Four views inside .app: Calc, Graph, Tools (Matrices + Solver) and Convert, plus the shared text-field
+    2. HTML markup      Four views inside .app: Calc, Graph, Tools (Matrices, Solver, Fraction) and Convert, plus the shared text-field
                         keypad (#kb), the tab bar, and two bottom sheets (Num menu, Settings). Most inner markup is built by script.
     3. script: ENGINE   Pure maths and formatting with no page access: lexer, expression evaluator, number formats, unit tables,
                         graph maths (roots, extrema, derivative, integral), matrices, polynomial roots. The ==ENGINE-START== and
@@ -143,6 +143,8 @@ html[data-form="tablet"] .tabpad{display:flex}
 .chip:hover{background:rgba(0,0,0,.1)}
 .chip[aria-haspopup]::after{content:'▾';margin-left:5px;font-size:.62rem}
 .chip[aria-expanded="true"]{background:rgba(0,0,0,.16)}
+.chip[aria-pressed="true"]{background:var(--lcd-ink);color:var(--lcd)}   /* a/b while the answer is shown as a fraction */
+.chip:disabled{opacity:.4;pointer-events:none}
 /* the Convert tab's format chip sits on a card, not on the LCD, so it wears the page ink instead of the LCD ink */
 .chip.cchip{border-color:var(--ink-dim);color:var(--ink)}
 .chip.cchip:hover{background:var(--key)}
@@ -216,7 +218,7 @@ html[data-form="tablet"] .tabpad{display:flex}
 /* the result line: shrinks (.sm, .xs) as the text gets longer; .preview is the dim live result, .err the red error text */
 .result{font:500 2.3rem/2.9rem var(--font-mono);height:2.9rem;flex:none;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
 .result.preview{color:var(--lcd-dim)}
-.result:not(.preview):not(.err):not(:empty){cursor:pointer}
+.result:not(.err):not(:empty){cursor:copy}
 .result.sm{font-size:1.9rem}
 .result.xs{font-size:1.45rem}
 .result.err{color:var(--lcd-err);font-size:1.1rem;line-height:1.2;display:flex;align-items:center;justify-content:flex-end;white-space:normal;letter-spacing:.04em}
@@ -495,6 +497,11 @@ input.cinput:focus{border-bottom-color:var(--accent);outline:none}
 
 /* ----- tools: matrix editor and operations, the equation / polynomial / linear-system solver ----- */
 .tseg{flex:none}
+.frin{width:100%;font:500 1.3rem var(--font-mono)}
+.frout{font:500 2.4rem/1.3 var(--font-mono);text-align:right;min-height:3.2rem;overflow-x:auto;white-space:nowrap}
+.frout .rf{font-size:.62em}
+#paneFrac .seg{flex:none}
+#paneFrac .seg button{white-space:nowrap}
 .tpane{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
 .tpane>*,.solpane>*{flex:none}
 .solpane{display:flex;flex-direction:column;gap:10px}
@@ -578,6 +585,7 @@ html[data-form="tablet"] .eqstrip{gap:14px;padding:12px 16px;margin-top:auto;pos
       <div class="lcd-top">
         <button class="chip" id="chipAngle" aria-label="Angle mode. Tap to switch between degrees and radians">DEG</button>
         <button class="chip" id="chipFmt" aria-haspopup="menu" aria-expanded="false" aria-label="Number format. Opens a menu">FLOAT</button>
+        <button class="chip" id="chipFrac" aria-pressed="false" aria-label="Show this answer as a fraction">a/b</button>
         <span class="spacer"></span>
         <button class="lcd-btn" id="btnHistory" aria-label="History and variables" aria-expanded="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
@@ -587,7 +595,7 @@ html[data-form="tablet"] .eqstrip{gap:14px;padding:12px 16px;margin-top:auto;pos
         </button>
       </div>
       <div class="expr" id="expr" aria-label="Expression. Press and drag to move the cursor"></div>
-      <div class="result" id="result"></div>
+      <div class="result" id="result" title="Tap to copy"></div>
       <div class="menu" id="menu" role="menu" hidden></div>
     </div>
     <!-- keypad area. Phone: #pager holds two pages side by side. Tablet: #tabPad (functions left, numbers right).
@@ -637,6 +645,7 @@ html[data-form="tablet"] .eqstrip{gap:14px;padding:12px 16px;margin-top:auto;pos
     <div class="seg tseg" id="toolSeg" role="radiogroup" aria-label="Tool">
       <button role="radio" data-pane="mat" aria-checked="true">Matrices</button>
       <button role="radio" data-pane="solve" aria-checked="false">Solver</button>
+      <button role="radio" data-pane="frac" aria-checked="false">Fraction</button>
     </div>
 
     <div class="tpane" id="paneMat">
@@ -664,6 +673,26 @@ html[data-form="tablet"] .eqstrip{gap:14px;padding:12px 16px;margin-top:auto;pos
         <div class="cactions" id="mResActs"></div>
       </div>
       <div class="eqstrip" id="mEq" hidden aria-label="Equation"></div>
+    </div>
+
+    <!-- FRACTION PANE: decimal (or any expression) → fraction. Exact = lowest terms; Nearest = rounded to the nearest 1/N, then reduced. -->
+    <div class="tpane" id="paneFrac" hidden>
+      <div class="ccard">
+        <label class="clabel" for="frIn">Decimal</label>
+        <input id="frIn" class="frin" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="0.375">
+        <div class="crow spread"><span class="clabel">Show as</span>
+          <div class="seg" id="frForm" role="radiogroup" aria-label="Fraction form"><button role="radio" data-frform="improper">11/4</button><button role="radio" data-frform="mixed">2 3/4</button></div></div>
+        <div class="crow spread"><span class="clabel">Fraction</span>
+          <div class="seg" id="frMode" role="radiogroup" aria-label="Exact or rounded"><button role="radio" data-frmode="exact">Exact</button><button role="radio" data-frmode="near">Nearest</button></div></div>
+        <div class="crow" id="frDenRow"><label class="clabel" for="frDen">Round to nearest 1/</label><input id="frDen" class="mk" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="16"></div>
+        <div class="cactions"><button class="btn" data-tact="frans">Use last answer</button><button class="btn" data-tact="frclear">Clear</button></div>
+      </div>
+      <div class="ccard">
+        <div class="clabel">Result</div>
+        <div class="frout" id="frOut" aria-live="polite"></div>
+        <p class="cnote" id="frNote"></p>
+        <div class="cactions"><button class="btn" data-tact="frcopy">Copy</button><button class="btn" data-tact="frsend">Send to calculator</button></div>
+      </div>
     </div>
 
     <div class="tpane" id="paneSolve" hidden>
@@ -1265,11 +1294,25 @@ function simplestFrac(x,maxDen){
   }
   return null;
 }
+/* x rounded to the nearest 1/step, reduced to lowest terms: 0.3 to 16ths → 5/16, 0.375 to 16ths → 6/16 = 3/8. step is 1–10000. */
+function nearestFrac(x,step){
+  if(!Number.isFinite(x)||Math.abs(x)>=1e12||!(step>=1)) return null;
+  step=Math.min(10000,Math.round(step));
+  let n=Math.round(Math.abs(x)*step), d=step;
+  const g=(a,b)=>b?g(b,a%b):a, k=g(n,d)||1;
+  n/=k; d/=k;
+  return {n:x<0&&n?-n:n,d};
+}
+/* {n,d} → display text. mixed=false: "−11⁄4"; mixed=true: "−2 3⁄4". A whole number is just "5". */
+function fracStr(f,mixed){
+  const n=Math.abs(f.n), s=f.n<0?'−':'';
+  if(f.d===1) return s+n;
+  if(!mixed||n<f.d) return s+n+'⁄'+f.d;
+  return s+Math.floor(n/f.d)+' '+(n%f.d)+'⁄'+f.d;
+}
 /* simplestFrac as display text: "3⁄8", "−11⁄4", or "5" for a whole number; null when there is no exact fraction. */
 function fracText(x){
-  const f=simplestFrac(x); if(!f) return null;
-  const n=Math.abs(f.n), s=f.n<0?'−':'';
-  return s+(f.d===1?String(n):n+'⁄'+f.d);
+  const f=simplestFrac(x); return f?fracStr(f,false):null;
 }
 
 /* Number → display text. s = {format:'float'|'fixed'|'sci'|'eng'|'frac', decimals}.
@@ -2040,8 +2083,11 @@ function renderLcd(){
     }catch(e){}
   }
   if(!st.err){ if(txt.length>16) cls+=' xs'; else if(txt.length>11) cls+=' sm'; }
-  const r=$('result'); r.className=cls;
+  const r=$('result'); r.className=cls; r.dataset.txt=st.err?'':txt;
   if(!st.err) r.innerHTML=richNum(txt); else r.textContent=txt;
+  const fv=!!(st.done&&st.fracView), cf=$('chipFrac');
+  cf.setAttribute('aria-pressed',String(fv)); cf.disabled=!st.tokens.length;
+  cf.setAttribute('aria-label',fv?'Answer shown as a fraction. Tap for the decimal':'Show this answer as a fraction');
 }
 
 /* ----- editing -----
@@ -2189,10 +2235,10 @@ function equals(){
   renderLcd();
   if(drawerOpen) renderDrawer();
 }
-/* ▸a/b: show the answer as a fraction in lowest terms (0.375 → 3⁄8); a second press switches back to the decimal.
+/* a/b chip: show the answer as a fraction in lowest terms (0.375 → 3⁄8); a second press switches back to the decimal.
    An unfinished expression is worked out first. Only the display changes: Ans and the history keep the full value. */
 function toggleFrac(){
-  if(!st.done){ equals(); if(!st.done) return; }
+  if(!st.done){ if(!st.tokens.length) return; equals(); if(!st.done) return; }
   if(st.fracView){ st.fracView=false; renderLcd(); return; }
   const t=fracText(st.ans);
   if(t===null){ toast('No exact fraction for this number'); return; }
@@ -2200,8 +2246,22 @@ function toggleFrac(){
   st.fracView=true; renderLcd();
 }
 
-// Tapping a finished answer flips it between decimal and fraction, like ▸a/b.
-$('result').addEventListener('click',()=>{ if(st.done&&!st.err) toggleFrac(); });
+$('chipFrac').addEventListener('click',toggleFrac);
+/* Display text → plain text for the clipboard: "11⁄4" → "11/4", "2 3⁄4" → "2 3/4", "−1.5×10⁻³" → "-1.5e-3". */
+const plainNum=t=>String(t).replace(/×10([⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+)$/,(m,e)=>'e'+e.split('').map(c=>SUPMAP[c]).join('')).replace(/⁄/g,'/').replace(/−/g,'-');
+// Copy text to the clipboard, with the old execCommand route for browsers (or file:// pages) without the async API.
+function copyText(t){
+  const old=()=>{ const ta=document.createElement('textarea'); ta.value=t; ta.setAttribute('readonly',''); ta.style.cssText='position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(e){} ta.remove(); return ok; };
+  const done=ok=>toast(ok?'Copied '+t:'Could not copy');
+  if(navigator.clipboard&&window.isSecureContext) navigator.clipboard.writeText(t).then(()=>done(true),()=>done(old()));
+  else done(old());
+}
+// Tapping the answer (or a live preview) copies it exactly as shown, so a fraction copies as 3/8.
+$('result').addEventListener('click',()=>{
+  const r=$('result'); if(st.err||r.classList.contains('err')) return;
+  const t=r.dataset.txt; if(t) copyText(plainNum(t));
+});
 
 /* press and drag on the expression: the cursor follows the pointer to the nearest gap between characters; a mouse drag selects */
 (function(){
@@ -2374,8 +2434,7 @@ function mainAction(id){
 }
 /* Run a key action object (see FNDEFS): shared by the function page, the tablet function block and the Num menu. */
 function runAction(a){
-  if(a.act==='tofrac') toggleFrac();
-  else if(a.fn) fnInsert(a.fn);
+  if(a.fn) fnInsert(a.fn);
   else if(a.post) postInsert(a.post);
   else if(a.tpl) template(a.tpl);
   else if(a.inf) infixInsert(a.inf);
@@ -2626,8 +2685,6 @@ $('histEl').addEventListener('click',e=>{
    The description is hidden until the item's (i) button is tapped; it is also the button's accessible description. */
 const NCR=FN_BY_ID.ncr;
 const NUM_MENU=[
-  ['Fractions',[
-    {t:'▸a/b',d:'answer as a fraction in lowest terms · 0.375 → 3/8 · press again for the decimal',a:{act:'tofrac'}}]],
   ['Remainder and divisors',[
     {t:'mod(a,b)',d:'remainder · 17 mod 5 = 2',a:{tpl:'f2:mod'}},
     {t:'gcd(a,b)',d:'greatest common divisor · gcd(12, 18) = 6',a:{tpl:'f2:gcd'}},
@@ -3440,14 +3497,16 @@ const TDEF=()=>({
   op:'det', x:'A', y:'B', k:'2',
   eq:{t:'x^3−2x=5',lo:'-100',hi:'100',out:null},
   poly:{n:3,c:['1','0','-2','-5']},
-  sys:{n:3,v:[['2','1','-1','8'],['-3','-1','2','-11'],['-2','1','2','-3']]}
+  sys:{n:3,v:[['2','1','-1','8'],['-3','-1','2','-11'],['-2','1','2','-3']]},
+  frac:{x:'0.375',form:'improper',mode:'exact',den:'16'}
 });
 // Restore saved tool state, validating sizes and types.
 let T=TDEF();
 if(saved&&saved.T){
   try{
     const t=saved.T, d=TDEF();
-    if(t.pane==='mat'||t.pane==='solve') T.pane=t.pane;
+    if(['mat','solve','frac'].includes(t.pane)) T.pane=t.pane;
+    if(t.frac) T.frac={x:String(t.frac.x??d.frac.x),form:t.frac.form==='mixed'?'mixed':'improper',mode:t.frac.mode==='near'?'near':'exact',den:String(t.frac.den??d.frac.den)};
     if(['eq','poly','sys'].includes(t.sol)) T.sol=t.sol;
     if(MN.includes(t.sel)) T.sel=t.sel;
     MN.forEach(n=>{ const m=t.mats&&t.mats[n]; if(m&&m.r>=1&&m.r<=6&&m.c>=1&&m.c<=6&&Array.isArray(m.v)&&m.v.length===m.r&&m.v.every(row=>Array.isArray(row)&&row.length===m.c)) T.mats[n]={r:m.r,c:m.c,v:m.v.map(row=>row.map(String))}; });
@@ -3681,12 +3740,51 @@ function tRenderSolve(){
 // Called when the Tools tab is shown.
 function renderTools(){
   document.querySelectorAll('#toolSeg button').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.pane===T.pane)));
-  $('paneMat').hidden=T.pane!=='mat'; $('paneSolve').hidden=T.pane!=='solve';
-  if(T.pane==='mat') tRenderMat(); else tRenderSolve();
+  $('paneMat').hidden=T.pane!=='mat'; $('paneSolve').hidden=T.pane!=='solve'; $('paneFrac').hidden=T.pane!=='frac';
+  if(T.pane==='mat') tRenderMat(); else if(T.pane==='solve') tRenderSolve(); else tRenderFrac();
+}
+/* ----- Fraction pane ----- */
+let frLast=null;   // the fraction shown in the result card, {n,d}, or null
+function tRenderFrac(){
+  const F=T.frac;
+  $('frIn').value=F.x; $('frDen').value=F.den;
+  document.querySelectorAll('#frForm button').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.frform===F.form)));
+  document.querySelectorAll('#frMode button').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.frmode===F.mode)));
+  tFracCompute();
+}
+// Work out the fraction for the typed value and fill the result card.
+function tFracCompute(){
+  const F=T.frac, out=$('frOut'), note=$('frNote');
+  $('frDenRow').hidden=F.mode!=='near';
+  frLast=null;
+  if(!F.x.trim()){ out.innerHTML=''; note.textContent='Type a decimal, or any expression such as 7/16 + 0.1.'; return; }
+  let x; try{ x=evalNum(F.x); }catch(e){ x=NaN; }
+  if(!Number.isFinite(x)){ out.textContent='—'; note.textContent='Not a number.'; return; }
+  let f;
+  if(F.mode==='near'){
+    let md; try{ md=evalNum(F.den); }catch(e){ md=NaN; }
+    if(!(md>=1&&md<=10000)){ out.textContent='—'; note.textContent='Pick a number from 1 to 10000, e.g. 16 for sixteenths.'; return; }
+    f=nearestFrac(x,md);
+    if(!f){ out.textContent='—'; note.textContent='Too large to convert.'; return; }
+    const err=f.n/f.d-x;
+    note.textContent=Math.abs(err)<=1e-12*Math.max(1,Math.abs(x))?'Exact.':'Off by '+(err>0?'+':'−')+fmt(Math.abs(err),{format:'float'})+' (= '+fmt(f.n/f.d,{format:'float'})+').';
+  }else{
+    f=simplestFrac(x);
+    if(!f){ out.textContent='—'; note.textContent='No exact fraction with a denominator up to 1,000,000 (π and √2 have none). Try Nearest.'; return; }
+    note.textContent=f.d===1?'A whole number.':'Lowest terms. = '+fmt(x,{format:'float'});
+  }
+  frLast=f; out.innerHTML=richNum(fracStr(f,F.form==='mixed'));
+}
+// Send the fraction as an a/b template (always improper, so 2 3/4 can't be misread as 2×3/4).
+function tFracSend(){
+  if(!frLast){ toast('Nothing to send'); return; }
+  const n=Math.abs(frLast.n), d=frLast.d, neg=frLast.n<0;
+  const body=d===1?String(n).split(''):[FO,...String(n).split(''),FS,...String(d).split(''),FC];
+  setTab('calc'); input(neg?['(','−',...body,')']:body,false); toast('Sent to calculator');
 }
 function tRefresh(){   // after a settings change: only results depend on it
   if($('view-tools').hidden) return;
-  if(T.pane==='mat') tCompute(); else{ tEqSolve(); tPolySolve(); tSysSolve(); }
+  if(T.pane==='mat') tCompute(); else if(T.pane==='frac') tFracCompute(); else{ tEqSolve(); tPolySolve(); tSysSolve(); }
 }
 // Change the number of unknowns, keeping the entries that still fit.
 function tSysResize(n){ const o=T.sys, on=o.n; T.sys={n,v:blank(n,n+1,(i,j)=>{ if(i>=on) return ''; if(j<Math.min(n,on)) return o.v[i][j]; if(j===n) return o.v[i][on]; return ''; })}; }
@@ -3696,6 +3794,8 @@ const tSendNum=v=>{ if(!finite(v)){ toast('Nothing to send'); return; } setTab('
 // ("plot" copies both sides of the equation into y₁ and y₂ and opens the graph around the solutions.)
 $('view-tools').addEventListener('click',e=>{
   const pane=e.target.closest('[data-pane]'); if(pane){ T.pane=pane.dataset.pane; save(); renderTools(); return; }
+  const ff=e.target.closest('[data-frform]'); if(ff){ T.frac.form=ff.dataset.frform; save(); tRenderFrac(); return; }
+  const fm=e.target.closest('[data-frmode]'); if(fm){ T.frac.mode=fm.dataset.frmode; save(); tRenderFrac(); return; }
   const sol=e.target.closest('[data-sol]'); if(sol){ T.sol=sol.dataset.sol; save(); tRenderSolveSeg(); return; }
   const ms=e.target.closest('[data-msel]'); if(ms){ T.sel=ms.dataset.msel; tRenderMatSel(); tRenderGrid(); save(); return; }
   const a=e.target.closest('[data-tact]'); if(!a||a.disabled) return;
@@ -3712,6 +3812,10 @@ $('view-tools').addEventListener('click',e=>{
     }
     case 'sendscalar': if(tLast&&tLast.t==='s') tSendNum(tLast.v); break;
     case 'solve': tEqSolve(); break;
+    case 'frans': T.frac.x=String(parseFloat(st.ans.toPrecision(15))); save(); tRenderFrac(); break;
+    case 'frclear': T.frac.x=''; save(); tRenderFrac(); $('frIn').focus(); break;
+    case 'frcopy': if(frLast) copyText(plainNum(fracStr(frLast,T.frac.form==='mixed'))); else toast('Nothing to copy'); break;
+    case 'frsend': tFracSend(); break;
     case 'useroot': if(T.eq.out) tSendNum(T.eq.out.roots[+a.dataset.k]); break;
     case 'usepoly': if(T.polyOut) tSendNum(T.polyOut[+a.dataset.k].re); break;
     case 'usesys': if(T.sysOut) tSendNum(T.sysOut[+a.dataset.k]); break;
@@ -3742,6 +3846,8 @@ $('view-tools').addEventListener('input',e=>{
   else if(t.id==='eqLo'){ T.eq.lo=t.value; saveSoon(); }
   else if(t.id==='eqHi'){ T.eq.hi=t.value; saveSoon(); }
   else if(t.id==='mK'){ T.k=t.value; tCompute(); saveSoon(); }
+  else if(t.id==='frIn'){ T.frac.x=t.value; tFracCompute(); saveSoon(); }
+  else if(t.id==='frDen'){ T.frac.den=t.value; tFracCompute(); saveSoon(); }
 });
 $('view-tools').addEventListener('change',e=>{
   const t=e.target;

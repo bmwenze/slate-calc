@@ -1,7 +1,7 @@
 # Slate Calc
 
 An ad-free scientific calculator with graphing, matrices, an equation solver and a unit converter, built as a home-screen web app.
-Decimal answers convert to a fraction in lowest terms (0.375 → 3/8): tap the answer, or choose ▸a/b in the Num menu. Tap again for the decimal.
+Decimal answers convert to a fraction in lowest terms (0.375 → 3/8) with the **a/b** button next to DEG and FLOAT; press it again for the decimal. Tap any answer to copy it. Tools → Fraction converts any decimal, as an improper (11/4) or mixed (2 3/4) fraction, exactly or to the nearest fraction with a denominator you choose (e.g. nearest 1/16).
 
 Everything runs on the device. Nothing is sent anywhere, and once it has loaded it works offline.
 

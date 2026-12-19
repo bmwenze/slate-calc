@@ -3,7 +3,7 @@
    Fetch:   ask the network first (revalidating, so a new version is picked up as soon as you are online) and fall back to the cached copy
             when the network fails or takes longer than 4 seconds. Every successful response refreshes the cache.
    To force a clean cache after an update, change CACHE below (for example 'slate-calc-v26'). */
-const CACHE='slate-calc-v30';
+const CACHE='slate-calc-v31';
 const ASSETS=[
  "./",
  "fonts/LICENSE-IBM-Plex.txt",
